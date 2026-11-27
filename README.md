@@ -7,14 +7,13 @@
 [![CI & EGO Bundle Verification](https://github.com/studio2201/reef/actions/workflows/ci.yml/badge.svg)](https://github.com/studio2201/reef/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/studio2201/reef)](https://github.com/studio2201/reef/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
-[![Sponsor: Tuition, Not Coffee](https://img.shields.io/badge/Sponsor-Tuition%2C%20Not%20Coffee%20%F0%9F%8E%93-2ec27e)](https://ubermetroid.github.io/tuition-not-coffee)
 [![Star on GitHub](https://img.shields.io/github/stars/studio2201/reef?style=social)](https://github.com/studio2201/reef)
 
 **Reef** (`reef@studio2201.github.io`) is a fast, Wayland-native intelligent dock extension for **GNOME Shell 45–50**. It turns GNOME's Overview Dash into a responsive screen-edge dock with **Wayland pressure barriers**, **Kelp-friendly window-dodge intellihide**, **mouse-wheel window & workspace cycling**, **floating pill or full-edge panel styling**, and a **4-tab Libadwaita Settings & About dialog**.
 
 Derived from [Dash to Dock](https://github.com/ubuntu/dash-to-dock) (`micheleg/dash-to-dock` / `ubuntu/dash-to-dock`) — stripped of ~85% of legacy Ubuntu Unity and GNOME 3 bloat, and engineered under the same strict [`AGENTS.md`](AGENTS.md) Page Rule and EGO standards as [**Kelp**](https://github.com/studio2201/kelp). Official project artwork is archived in [`brand/`](brand/) (`icon-512.png`, `icon-256.png`, `icon-160.png`, `favicon-64.png`).
 
-> 🎓 **Support Reef — [Tuition, Not Coffee — Help send my daughter to college](https://ubermetroid.github.io/tuition-not-coffee)** · 🌐 [**Project Website (`studio2201.github.io/reef`)**](https://studio2201.github.io/reef/) · ⭐ [**Star studio2201/reef on GitHub**](https://github.com/studio2201/reef)
+> 🌐 [**Project Website (`studio2201.github.io/reef`)**](https://studio2201.github.io/reef/) · 🧪 [**Studio 2201 Lab (`studio2201.com/lab`)**](https://studio2201.com/lab) · ⭐ [**Star studio2201/reef on GitHub**](https://github.com/studio2201/reef)
 
 ---
 
@@ -86,12 +85,10 @@ pipx run shexli dist/reef@studio2201.github.io.shell-extension.zip
 
 ---
 
-## 🎓 Sponsor / Support — Tuition, Not Coffee
+## Links
 
-If Reef and Kelp improve your daily Linux workflow, please consider supporting development:
-
-- 🎓 **Sponsor / Donate**: [**Tuition, Not Coffee — Help send my daughter to college**](https://ubermetroid.github.io/tuition-not-coffee)
 - 🌐 **Project Website**: [**studio2201.github.io/reef**](https://studio2201.github.io/reef/)
+- 🧪 **Studio 2201 Lab**: [**studio2201.com/lab**](https://studio2201.com/lab)
 - ⭐ **Star on GitHub**: [**github.com/studio2201/reef**](https://github.com/studio2201/reef)
 
 ---
