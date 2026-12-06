@@ -74,6 +74,7 @@ function verify_page_rules_and_lint(js_files, dirs) {
         assert(visible.length <= 8, `Directory density violation: ${dir_path} has ${visible.length} visible entries (max 8)`);
         for (const name of visible) {
             if (dir_path === REPO_ROOT && name === 'core') continue;
+            if (dir_path === REPO_ROOT && name === 'core') continue;
             const stem = (name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : name).toLowerCase();
             assert(!BANNED_STEMS.has(stem), `Banned generic name '${name}' in ${dir_path}`);
         }
@@ -83,7 +84,8 @@ function verify_page_rules_and_lint(js_files, dirs) {
 function verify_process_boundaries_and_invariants() {
     const shared = ['shell/prefs.js',
         'shell/dock/intellihide.js',
-        'core/ui/dock_style.js', 'shell/ui/settings/gsettings.js', 'shell/ui/settings/color.js', 'shell/ui/settings/prefs_pages.js'];
+        'core/ui/dock_style.js',
+            'shell/ui/settings/gsettings.js', 'shell/ui/settings/color.js', 'shell/ui/settings/prefs_pages.js'];
     const compositor_only = ['gi://Meta', 'gi://Clutter', 'gi://St', 'gi://Shell', 'resource:///org/gnome/shell/'];
     for (const rel of shared) {
         for (const raw of read_text(GLib.build_filenamev([REPO_ROOT, rel])).split('\n')) {
