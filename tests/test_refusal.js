@@ -121,7 +121,8 @@ function verify_process_boundaries_and_invariants() {
         'this.unload_theme()', 'load_stylesheet(file)', 'sizer.clear_constraints()',
         '.reef-dock-container #dash .dash-item-container .overview-tile', 'reef-icon-tiles',
         'name="show-icon-background"', 'Show App Icon Background Tiles', 'Floating Screen-Edge Margin (px)',
-        'this.dash._background.style = build_dock_background_css', 'build_running_dot_css(', 'sync_dot(', 'center_base_icon(',
+        'this.dash._background.style = Style.build_dock_background_css',
+        'build_running_dot_css(', 'sync_dot(', 'center_base_icon(',
         'const inner_w = (bx_w + sa_w) > 0',
     ];
     for (const req of reqs) assert(combined.includes(req), `Missing invariant: ${req}`);
