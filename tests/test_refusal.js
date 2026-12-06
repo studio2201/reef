@@ -36,7 +36,7 @@ function walk_repo(dir_path, js_files, dirs) {
 }
 
 function verify_page_rules_and_lint(js_files, dirs) {
-    assert(js_files.length <= 32, `expected 12 .js files, found ${js_files.length}`);
+    assert(js_files.length <= 32, `expected at most 32 .js pages, found ${js_files.length}`);
     const legacy = ['imports.gi',
         'imports.ui', 'imports.misc', 'ExtensionUtils', 'Meta.LaterType', 'Clutter.Container', 'add_actor', 'remove_actor'];
     for (const file of js_files) {
@@ -83,21 +83,25 @@ function verify_page_rules_and_lint(js_files, dirs) {
     }
 }
 
-function verify_process_boundaries_and_invariants() {
+function verify_boundaries_and_invariants() {
     const shared = ['shell/prefs.js',
         'shell/dock/intellihide.js',
         'core/ui/dock_style.js',
-            'shell/ui/settings/gsettings.js', 'shell/ui/settings/color.js', 'shell/ui/settings/prefs_pages.js'];
+        'shell/ui/settings/gsettings.js', 'shell/ui/settings/color.js', 'shell/ui/settings/prefs_pages.js',
+        'shell/ui/settings/behavior_page.js', 'shell/ui/settings/appearance_page.js'];
     const compositor_only = ['gi://Meta', 'gi://Clutter', 'gi://St', 'gi://Shell', 'resource:///org/gnome/shell/'];
     for (const rel of shared) {
         for (const raw of read_text(GLib.build_filenamev([REPO_ROOT, rel])).split('\n')) {
-            const code = raw.split('//')[0];
-            for (const sym of compositor_only) assert(!code.includes(sym),
+            const trimmed = raw.trimStart();
+            if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
+            for (const sym of compositor_only) assert(!raw.includes(sym),
                 `Process-boundary violation: ${rel} imports '${sym}'`);
         }
     }
     const check_files = [
-        'shell/extension.js', 'shell/prefs.js', 'shell/ui/settings/prefs_pages.js', 'shell/dock/dock_manager.js',
+        'shell/extension.js', 'shell/prefs.js', 'shell/ui/settings/prefs_pages.js',
+        'shell/ui/settings/behavior_page.js', 'shell/ui/settings/appearance_page.js',
+        'shell/dock/dock_manager.js',
         'shell/dock/dock_container.js', 'shell/dock/intellihide.js', 'shell/dock/edge_pressure.js',
         'shell/dock/app_actions.js', 'shell/ui/stylesheet.css', 'metadata.json',
         'shell/schemas/org.gnome.shell.extensions.reef.gschema.xml',
@@ -131,6 +135,11 @@ function verify_process_boundaries_and_invariants() {
     assert(!combined.includes('Rust installer') && !combined.includes('cargo install'), 'No Rust CLI reference');
     const prefs_pages = read_text(GLib.build_filenamev([REPO_ROOT, 'shell/ui/settings/prefs_pages.js']));
     assert(!/new Gtk\.Label\(\{[^}]*&amp;/s.test(prefs_pages), 'Gtk.Label must not contain raw &amp; without use_markup');
+    const prefs_entry = read_text(GLib.build_filenamev([REPO_ROOT, 'shell/prefs.js']));
+    for (const page_module of ['./ui/settings/behavior_page.js',
+        './ui/settings/appearance_page.js', './ui/settings/prefs_pages.js']) {
+        assert(prefs_entry.includes(page_module), `shell/prefs.js must import ${page_module}`);
+    }
 }
 
 
@@ -165,6 +174,6 @@ function verify_installed_layout() {
 const js_files = [], dirs = [];
 walk_repo(REPO_ROOT, js_files, dirs);
 verify_page_rules_and_lint(js_files, dirs);
-verify_process_boundaries_and_invariants();
+verify_boundaries_and_invariants();
 verify_installed_layout();
 print(`OK: verified ${js_files.length} JS pages across ${dirs.length} directories against the shape ladder.`);

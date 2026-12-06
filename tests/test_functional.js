@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import {
     boxes_overlap, evaluate_intellihide_overlap, is_candidate_window_type,
-    is_window_maximized_or_fullscreen, MAX_TRACKED_WINDOWS,
+    is_maximized_or_fullscreen, MAX_TRACKED_WINDOWS,
 } from '../shell/dock/intellihide.js';
 import {
     build_dock_background_css, build_running_dot_css, build_separator_css, compute_dock_margins,
@@ -25,7 +25,8 @@ const REPO_ROOT = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent(
 const CODE_ROOTS = ['core', 'shell'].map((name) => GLib.build_filenamev([REPO_ROOT, name]));
 const is_code = (file) => CODE_ROOTS.some((root) => file.startsWith(root + '/'));
 function assert(cond, msg) { if (!cond) throw new Error(`Verification failed: ${msg}`); }
-async function verify_behavioral_and_gtk_suite() {
+
+function prepare_test_environment() {
     const tmp_dir = GLib.dir_make_tmp('reef-verify-XXXXXX'), schema_xml = 'org.gnome.shell.extensions.reef.gschema.xml';
     const dst_xml = Gio.File.new_for_path(GLib.build_filenamev([tmp_dir, schema_xml]));
     Gio.File.new_for_path(GLib.build_filenamev([REPO_ROOT,
@@ -36,7 +37,10 @@ async function verify_behavioral_and_gtk_suite() {
     const mem_backend = Gio.memory_settings_backend_new();
     const ext_settings = new Gio.Settings({ settings_schema: src.lookup('org.gnome.shell.extensions.reef',
         true), backend: mem_backend });
-    const s = new ExtensionSettings(ext_settings);
+    return { tmp_dir, dst_xml, ext_settings, mem_backend, settings: new ExtensionSettings(ext_settings) };
+}
+
+function verify_suite_color_sync(s, tmp_dir, mem_backend) {
     const suite_dir = GLib.build_filenamev([tmp_dir,
         'reef@studio2201.github.io', 'schemas']), suite_comp = GLib.build_filenamev([suite_dir, 'gschemas.compiled']);
     GLib.mkdir_with_parents(suite_dir, 0o755);
@@ -48,7 +52,9 @@ async function verify_behavioral_and_gtk_suite() {
     s.reset_defaults();
     for (const p of [suite_comp,
         suite_dir, GLib.build_filenamev([tmp_dir, 'reef@studio2201.github.io'])]) Gio.File.new_for_path(p).delete(null);
+}
 
+function verify_default_settings(s) {
     assert(s.dock_position() === 'BOTTOM' &&
         !s.is_vertical() && !s.dock_fixed() && s.intellihide() && !s.show_icon_background(), 'defaults');
     assert(s.intellihide_mode() === 'ALL_WINDOWS' &&
@@ -57,7 +63,9 @@ async function verify_behavioral_and_gtk_suite() {
     assert(CLICK_ACTIONS.length === 3 && MIDDLE_CLICK_ACTIONS.length === 3 && SCROLL_ACTIONS.length === 3, 'actions');
     assert(typeof make_switch_row === 'function' &&
         typeof make_spin_row === 'function' && typeof make_combo_row === 'function', 'shared builders');
+}
 
+function verify_setting_clamps(s) {
     s.set_show_icon_background(true); assert(s.show_icon_background() === true, 'toggle show_icon_background');
     s.set_dock_position('LEFT'); assert(s.dock_position() === 'BOTTOM' && !s.is_vertical(), 'locked bottom position');
     s.set_dock_position('INVALID'); assert(s.dock_position() === 'BOTTOM' && !s.is_vertical(), 'invalid position fallback');
@@ -66,11 +74,17 @@ async function verify_behavioral_and_gtk_suite() {
     s.set_dock_margin(99); assert(s.dock_margin() === 24, 'clamp max dock margin');
     s.set_dock_margin(-5); assert(s.dock_margin() === 0, 'clamp min dock margin');
     s.set_border_color_rgba('#2ec27e'); assert(s.border_color_rgba() === 'rgba(46, 194, 126, 1)', 'hex color normalization');
+}
+
+function verify_running_dot_css(s) {
     const d1 = build_running_dot_css(s, 1), d2 = build_running_dot_css(s, 3);
     assert(!build_running_dot_css(s,
         0) &&
         !build_running_dot_css(s,
         NaN) && d1.includes('rgba(46, 194, 126, 1)') && d1.includes('width: 6px;') && d2.includes('width: 14px;'), 'dot');
+}
+
+function verify_reset_defaults(s) {
     s.reset_defaults();
     assert(s.dash_max_icon_size() === 48 &&
         s.dock_margin() === 6 && !s.show_icon_background() && s.border_color_rgba() === 'rgba(255, 0, 0, 1)', 'reset defaults');
@@ -85,12 +99,16 @@ async function verify_behavioral_and_gtk_suite() {
     assert(mock_s.intellihide() &&
         mock_s.dash_max_icon_size() === 48 &&
         mock_s.dock_margin() === 6 && mock_s.dock_position() === 'BOTTOM', 'mock reset fallback');
+}
 
+function verify_color_helpers() {
     const c_short = parse_rgba('#f00');
     assert(c_short.red === 255 &&
         c_short.green === 0 && c_short.blue === 0 && is_dark_rgba({ red: 10, green: 10, blue: 10 }), 'color parse');
     assert(text_color_for_css('rgb(0,0,0)') === '#ffffff' && format_rgba(c_short) === 'rgba(255, 0, 0, 1)', 'contrast');
+}
 
+function verify_dock_geometry(s) {
     const m_pill = compute_dock_margins('BOTTOM',
         false), m_panel = compute_dock_margins('BOTTOM', true), m_cust = compute_dock_margins('BOTTOM', false, 14);
     assert(m_pill.bottom === DOCK_EDGE_MARGIN &&
@@ -109,7 +127,9 @@ async function verify_behavioral_and_gtk_suite() {
     assert(css.includes('border: 2px solid rgba(255, 0, 0, 1);') && css.includes('border-radius: 16px;'), 'pill css');
     const sep_h = build_separator_css(false, 48, true), sep_v = build_separator_css(true, 48, false);
     assert(sep_h.includes('width: 1px;') && sep_v.includes('height: 1px;'), 'separator css');
+}
 
+function verify_intellihide_geometry() {
     const dock_box = { x: 640, y: 1006, width: 640, height: 68 };
     const seahorse_cols = [
         { rect: { x: 6,
@@ -127,10 +147,12 @@ async function verify_behavioral_and_gtk_suite() {
         seahorse_cols, 'FOCUSED_WINDOW', 'a') === false, 'unfocused middle column ignored in FOCUSED_WINDOW mode');
     assert(evaluate_intellihide_overlap(dock_box,
         seahorse_cols, 'MAXIMIZED_ONLY', 'a') === false, 'unmaximized columns ignored in MAXIMIZED_ONLY mode');
-    assert(is_window_maximized_or_fullscreen({ is_maximized: () => 3 }) && MAX_TRACKED_WINDOWS === 128, 'maximized shim');
+    assert(is_maximized_or_fullscreen({ is_maximized: () => 3 }) && MAX_TRACKED_WINDOWS === 128, 'maximized shim');
     assert(is_candidate_window_type(0) &&
         is_candidate_window_type(3) && is_candidate_window_type(4) && !is_candidate_window_type(1), 'candidate window types');
+}
 
+async function verify_gtk_pages(ext_settings, s) {
     try {
         const Gtk = (await import('gi://Gtk?version=4.0')).default;
         const Adw = (await import('gi://Adw?version=1')).default;
@@ -147,10 +169,26 @@ async function verify_behavioral_and_gtk_suite() {
             for (const [obj, sig] of signals) obj.disconnect(sig);
         }
     } catch (e) { if (String(e).includes('Verification failed')) throw e; }
+}
 
+function cleanup_test_environment(tmp_dir, dst_xml) {
     dst_xml.delete(null);
     Gio.File.new_for_path(GLib.build_filenamev([tmp_dir, 'gschemas.compiled'])).delete(null);
     Gio.File.new_for_path(tmp_dir).delete(null);
+}
+
+async function verify_behavioral_and_gtk_suite() {
+    const { tmp_dir, dst_xml, ext_settings, mem_backend, settings: s } = prepare_test_environment();
+    verify_suite_color_sync(s, tmp_dir, mem_backend);
+    verify_default_settings(s);
+    verify_setting_clamps(s);
+    verify_running_dot_css(s);
+    verify_reset_defaults(s);
+    verify_color_helpers();
+    verify_dock_geometry(s);
+    verify_intellihide_geometry();
+    await verify_gtk_pages(ext_settings, s);
+    cleanup_test_environment(tmp_dir, dst_xml);
 }
 
 await verify_behavioral_and_gtk_suite();
