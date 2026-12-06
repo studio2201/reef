@@ -8,7 +8,7 @@ import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as Dash from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as OverviewControls from 'resource:///org/gnome/shell/ui/overviewControls.js';
-import { build_dock_background_css, build_separator_css, compute_dock_margins, EDGE_GEOMETRY } from '../../core/ui/dock_style.js';
+import * as Style from '../../core/ui/dock_style.js';
 import { AppActionsController, get_app_windows } from './app_actions.js';
 import { EdgePressureController } from './edge_pressure.js';
 import { IntellihideTracker } from './intellihide.js';
@@ -34,7 +34,10 @@ export class DockContainer {
         this._bind_overview(); this._sync_chrome(); this.apply_layout_and_style();
         this.actions = new AppActionsController(this, this.settings, this.extension);
         this.pressure = new EdgePressureController(this, this.settings);
-        this.intellihide = new IntellihideTracker(this, this.settings, () => { this.actions?.sync_icons(); this.sync_visibility(); });
+        this.intellihide = new IntellihideTracker(this, this.settings, () => {
+            this.actions?.sync_icons();
+            this.sync_visibility();
+        });
     }
     get monitor() { return Main.layoutManager.monitors[this.monitor_index] ?? Main.layoutManager.primaryMonitor ?? null; }
     _bind_show_apps() {
@@ -56,12 +59,10 @@ export class DockContainer {
         for (const a of [this.actor, this.dash, this.dash._dashContainer, this.dash._background]) {
             if (a) this._signals.push([a, a.connect('notify::width', q_pos)], [a, a.connect('notify::height', q_pos)]);
         }
-        this._signals.push(
-            [this.actor, this.actor.connect('notify::hover', on_hover)],
+        this._signals.push([this.actor, this.actor.connect('notify::hover', on_hover)],
             [this.dash, this.dash.connect('notify::hover', on_hover)],
             [this.actor, this.actor.connect('enter-event', on_enter)],
-            [this.actor, this.actor.connect('leave-event', on_leave)],
-        );
+            [this.actor, this.actor.connect('leave-event', on_leave)]);
     }
     _queue_position() {
         if (this._pos_idle_id > 0) return;
@@ -70,13 +71,11 @@ export class DockContainer {
         });
     }
     _bind_overview() {
-        this._overview_signals.push(
-            Main.overview.connect('showing', () => this.sync_visibility()),
+        this._overview_signals.push(Main.overview.connect('showing', () => this.sync_visibility()),
             Main.overview.connect('hidden', () => {
                 if (this.dash.showAppsButton?.checked) this.dash.showAppsButton.checked = false;
                 this.sync_visibility();
-            }),
-        );
+            }));
     }
     _filtered_redisplay() {
         const app_sys = this.dash._appSystem, fav_obj = AppFavorites.getAppFavorites();
@@ -108,19 +107,21 @@ export class DockContainer {
         center_base_icon(this.dash._showAppsIcon?.icon);
         if (this.dash._separator) {
             this.dash._separator.x_align = align; this.dash._separator.y_align = align;
-            this.dash._separator.style = build_separator_css(false, this.dash.iconSize, this.settings.is_dark());
+            this.dash._separator.style = Style.build_separator_css(false, this.dash.iconSize, this.settings.is_dark());
         }
         this.actions?.sync_icons(); this._sync_sizer_constraints(); this._position_actor(); this._queue_position();
     }
     _sync_sizer_constraints() {
         const sizer = this.dash._background?.get_first_child?.(), dc = this.dash._dashContainer;
-        const first = this.dash._box?.get_first_child?.()?.child, sa = this.dash._showAppsIcon?.toggleButton ?? this.dash._showAppsIcon?.icon;
+        const first = this.dash._box?.get_first_child?.()?.child;
+        const sa = this.dash._showAppsIcon?.toggleButton ?? this.dash._showAppsIcon?.icon;
         const icon_src = (this.settings.show_show_apps_button() ? sa : first) ?? sa;
         if (!sizer || !icon_src || !dc) return;
         const extend = this.settings.extend_height();
         sizer.clear_constraints();
         sizer.add_constraint(new Clutter.BindConstraint({ source: dc, coordinate: Clutter.BindCoordinate.HEIGHT }));
-        sizer.add_constraint(new Clutter.BindConstraint({ source: extend ? this.actor : dc, coordinate: Clutter.BindCoordinate.WIDTH }));
+        const source = extend ? this.actor : dc;
+        sizer.add_constraint(new Clutter.BindConstraint({ source, coordinate: Clutter.BindCoordinate.WIDTH }));
     }
     _sync_chrome() {
         const want_struts = this.settings.dock_fixed();
@@ -134,15 +135,14 @@ export class DockContainer {
     }
     apply_layout_and_style() {
         this._sync_chrome();
-        const extend = this.settings.extend_height(), tiles = this.settings.show_icon_background(), orient = Clutter.Orientation.HORIZONTAL;
+        const extend = this.settings.extend_height(), tiles = this.settings.show_icon_background();
+        const orient = Clutter.Orientation.HORIZONTAL;
         const align = Clutter.ActorAlign.CENTER, fill = Clutter.ActorAlign.FILL, light = !this.settings.is_dark();
-        this.actor.style_class = `reef-dock-container ${extend ? 'reef-dock-panel' : 'reef-dock-pill'} reef-dock-horizontal${tiles ? ' reef-icon-tiles' : ''}${light ? ' reef-dock-light' : ''}`;
+        this.actor.style_class = `reef-dock-container ${extend ? 'reef-dock-panel' : 'reef-dock-pill'}
+            reef-dock-horizontal${tiles ? ' reef-icon-tiles' : ''}${light ? ' reef-dock-light' : ''}`;
         this.actor.orientation = orient;
-        if (!extend) {
-            for (const a of [this.actor, this.dash, this.dash._dashContainer, this.dash._background]) {
-                a?.set_width(-1); a?.set_height(-1); a?.queue_relayout?.();
-            }
-        }
+        const dash_parts = [this.actor, this.dash, this.dash._dashContainer, this.dash._background];
+        if (!extend) for (const a of dash_parts) { a?.set_width(-1); a?.set_height(-1); a?.queue_relayout?.(); }
         this.dash.x_expand = extend; this.dash.y_expand = false;
         this.dash.x_align = extend ? fill : align; this.dash.y_align = align;
         if (this.dash._dashContainer) {
@@ -162,7 +162,7 @@ export class DockContainer {
         if (this.dash._background) {
             this.dash._background.x_expand = extend; this.dash._background.y_expand = false;
             this.dash._background.x_align = extend ? fill : align; this.dash._background.y_align = align;
-            this.dash._background.style = build_dock_background_css(this.settings);
+            this.dash._background.style = Style.build_dock_background_css(this.settings);
         }
         this._sync_sizer_constraints();
         const mon = this.monitor, scale = St.ThemeContext.get_for_stage(global.stage).scale_factor || 1;
@@ -176,8 +176,8 @@ export class DockContainer {
     get_static_box() {
         const mon = this.monitor;
         if (!mon) return { x: 0, y: 0, width: 0, height: 0 };
-        const extend = this.settings.extend_height(), edge = EDGE_GEOMETRY.BOTTOM;
-        const margins = compute_dock_margins('BOTTOM', extend, this.settings.dock_margin());
+        const extend = this.settings.extend_height(), edge = Style.EDGE_GEOMETRY.BOTTOM;
+        const margins = Style.compute_dock_margins('BOTTOM', extend, this.settings.dock_margin());
         const dc = this.dash?._dashContainer, bg = this.dash?._background, bx = this.dash?._box, sa = this.dash?._showAppsIcon;
         const [, bx_w] = bx?.get_preferred_width?.(-1) ?? [0, 0];
         const [, sa_w] = (sa?.visible ? sa?.get_preferred_width?.(-1) : null) ?? [0, 0];
@@ -209,7 +209,7 @@ export class DockContainer {
             for (const item of this.dash?._box?.get_children?.() ?? []) { if (item?.hover || item?.child?.hover) return true; }
         }
         const [px, py] = global.get_pointer(), box = this.get_static_box(), mon = this.monitor;
-        const edge = EDGE_GEOMETRY.BOTTOM;
+        const edge = Style.EDGE_GEOMETRY.BOTTOM;
         const pad = 8, fallback = { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
         const { x1, x2, y1, y2 } = edge.hit(mon ?? fallback, box, pad);
         return px >= x1 && px <= x2 && py >= y1 && py <= y2;
@@ -228,22 +228,19 @@ export class DockContainer {
     }
     _slide(visible) {
         this._position_actor();
-        const edge = EDGE_GEOMETRY.BOTTOM, box = this.get_static_box(), pad = 12;
+        const edge = Style.EDGE_GEOMETRY.BOTTOM, box = this.get_static_box(), pad = 12;
         const tx = visible ? 0 : edge.slide_dx * (box.width + pad), ty = visible ? 0 : edge.slide_dy * (box.height + pad);
         if (this._is_hidden === !visible && this.actor.translation_x === tx && this.actor.translation_y === ty) return;
         this._is_hidden = !visible; this.actor.reactive = visible;
         this.actor.remove_all_transitions();
-        this.actor.ease({
-            translation_x: tx, translation_y: ty, opacity: visible ? 255 : 0,
-            duration: SLIDE_DURATION_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
+        this.actor.ease({ translation_x: tx, translation_y: ty, opacity: visible ? 255 : 0,
+            duration: SLIDE_DURATION_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
     }
     destroy() {
         if (this._pos_idle_id > 0) { GLib.source_remove(this._pos_idle_id); this._pos_idle_id = 0; }
         for (const id of this._overview_signals) { try { Main.overview.disconnect(id); } catch (_e) { /* ignore */ } }
-        this._overview_signals.length = 0;
         for (const [obj, sig] of this._signals) { try { obj.disconnect(sig); } catch (_e) { /* ignore */ } }
-        this._signals.length = 0;
+        this._overview_signals.length = 0; this._signals.length = 0;
         this.pressure?.destroy(); this.intellihide?.destroy(); this.actions?.destroy();
         this.pressure = null; this.intellihide = null; this.actions = null;
         if (this.dash?._showLabelTimeoutId > 0) GLib.source_remove(this.dash._showLabelTimeoutId);

@@ -84,7 +84,9 @@ function build_behavior_page(ext_settings, settings, signals) {
         const m_idx = Math.max(0, INTELLIHIDE_MODES.indexOf(settings.intellihide_mode()));
         if (mode_combo.get_active() !== m_idx) mode_combo.set_active(m_idx);
         if (press_sw.active !== settings.require_pressure_to_show()) press_sw.active = settings.require_pressure_to_show();
-        if (thresh_spin.get_value_as_int() !== settings.pressure_threshold()) thresh_spin.set_value(settings.pressure_threshold());
+        if (thresh_spin.get_value_as_int() !== settings.pressure_threshold()) {
+            thresh_spin.set_value(settings.pressure_threshold());
+        }
         if (fs_sw.active !== settings.autohide_in_fullscreen()) fs_sw.active = settings.autohide_in_fullscreen();
         if (ext_sw.active !== settings.extend_height()) ext_sw.active = settings.extend_height();
         if (mm_sw.active !== settings.multi_monitor()) mm_sw.active = settings.multi_monitor();
@@ -176,7 +178,7 @@ function build_appearance_page(ext_settings, settings, signals) {
     );
     const sync_row = new Adw.ActionRow({
         title: 'Sync Color Across Suite',
-        subtitle: 'Apply this accent border color to all installed Studio 2201 extensions (Coral, Kelp, Reef, Seabed, Tide)',
+        subtitle: 'Apply this accent border color to all installed Studio 2201 extensions (Coral, Kelp, Reef, Seabed)',
     });
     const sync_btn = new Gtk.Button({ label: 'Sync Suite Color', valign: Gtk.Align.CENTER, css_classes: ['pill'] });
     sync_btn.connect('clicked', () => {
