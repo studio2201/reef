@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import {
     boxes_overlap, evaluate_intellihide_overlap, is_candidate_window_type,
-    is_window_maximized_or_fullscreen, MAX_TRACKED_WINDOWS,
+    is_maximized_or_fullscreen, MAX_TRACKED_WINDOWS,
 } from '../shell/dock/intellihide.js';
 import {
     build_dock_background_css, build_running_dot_css, build_separator_css, compute_dock_margins,
@@ -127,7 +127,7 @@ async function verify_behavioral_and_gtk_suite() {
         seahorse_cols, 'FOCUSED_WINDOW', 'a') === false, 'unfocused middle column ignored in FOCUSED_WINDOW mode');
     assert(evaluate_intellihide_overlap(dock_box,
         seahorse_cols, 'MAXIMIZED_ONLY', 'a') === false, 'unmaximized columns ignored in MAXIMIZED_ONLY mode');
-    assert(is_window_maximized_or_fullscreen({ is_maximized: () => 3 }) && MAX_TRACKED_WINDOWS === 128, 'maximized shim');
+    assert(is_maximized_or_fullscreen({ is_maximized: () => 3 }) && MAX_TRACKED_WINDOWS === 128, 'maximized shim');
     assert(is_candidate_window_type(0) &&
         is_candidate_window_type(3) && is_candidate_window_type(4) && !is_candidate_window_type(1), 'candidate window types');
 

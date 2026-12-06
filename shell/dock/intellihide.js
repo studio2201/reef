@@ -20,7 +20,7 @@ export function boxes_overlap(a, b) {
     );
 }
 
-export function is_window_maximized_or_fullscreen(meta_win) {
+export function is_maximized_or_fullscreen(meta_win) {
     if (!meta_win) return false;
     if (typeof meta_win.is_fullscreen === 'function' && meta_win.is_fullscreen()) {
         return true;
@@ -177,7 +177,7 @@ export class IntellihideTracker {
                 skip_taskbar: false,
                 focused: meta === focus_win,
                 app_id: meta.get_gtk_application_id?.() || meta.get_wm_class?.() || null,
-                maximized: is_window_maximized_or_fullscreen(meta),
+                maximized: is_maximized_or_fullscreen(meta),
                 fullscreen: Boolean(meta.is_fullscreen?.() || meta.fullscreen),
             });
         }
