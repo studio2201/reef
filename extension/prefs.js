@@ -94,7 +94,8 @@ function build_behavior_page(ext_settings, settings, signals) {
         'require-pressure-to-show', 'pressure-threshold', 'autohide-in-fullscreen', 'extend-height', 'multi-monitor',
     ];
     for (const k of b_keys) {
-        if (ext_settings.settings_schema?.has_key(k)) signals.push([ext_settings, ext_settings.connect(`changed::${k}`, sync_behavior)]);
+        if (ext_settings.settings_schema?.has_key(k)) signals.push([ext_settings,
+            ext_settings.connect(`changed::${k}`, sync_behavior)]);
     }
     return page;
 }
@@ -194,7 +195,8 @@ function build_appearance_page(ext_settings, settings, signals) {
         settings.border_radius(), 0, 32, 2, (v) => settings.set_border_radius(v),
     );
     const [mg_row, mg_spin] = make_spin_row(
-        'Floating Screen-Edge Margin (px)', 'Gap between the floating dock pill and the bottom screen edge (0–24 px, default 6 px)',
+        'Floating Screen-Edge Margin (px)',
+            'Gap between the floating dock pill and the bottom screen edge (0–24 px, default 6 px)',
         settings.dock_margin(), 0, 24, 1, (v) => settings.set_dock_margin(v),
     );
     for (const r of [op_row, bdr_row, color_row, preset_row, sync_row, bw_row, br_row, mg_row]) style_group.add(r);
@@ -226,7 +228,8 @@ function build_appearance_page(ext_settings, settings, signals) {
         'border-radius', 'border-color-rgba', 'dock-margin',
     ];
     for (const k of s_keys) {
-        if (ext_settings.settings_schema?.has_key(k)) signals.push([ext_settings, ext_settings.connect(`changed::${k}`, sync_style)]);
+        if (ext_settings.settings_schema?.has_key(k)) signals.push([ext_settings,
+            ext_settings.connect(`changed::${k}`, sync_style)]);
     }
     return page;
 }
