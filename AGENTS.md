@@ -40,7 +40,7 @@ Reef (`reef@studio2201.github.io`) is built on four uncompromising engineering p
 ### Verification & Test Suite (`tests/` — 1 page)
 - [`tests/test_refusal.js`](tests/test_refusal.js): Zero-dependency GJS architectural lint, Page Rule (`16..=256` lines, `<= 8` entries/dir), process-boundary check, GTK4/Libadwaita Preferences inspection, and headless behavioral test suite (`gjs -m tests/test_refusal.js`).
 
-### GNOME Shell Extension (`extension/` — 11 JS pages across 2 domain trees)
+### GNOME Shell Extension (`extension/` — 13 JS pages across 2 domain trees)
 - **Root Entrypoints**:
   - [`shell/extension.js`](shell/extension.js): `ReefExtension extends Extension` EGO lifecycle entrypoint.
   - [`shell/prefs.js`](shell/prefs.js): `ReefPreferences extends ExtensionPreferences` 4-tab GTK4 / Libadwaita preferences UI.
@@ -52,4 +52,7 @@ Reef (`reef@studio2201.github.io`) is built on four uncompromising engineering p
   - [`app_actions.js`](shell/dock/app_actions.js): Left-click focus/cycle/minimize, middle-click launch/minimize/quit, scroll-wheel window/workspace cycling, and quick context menu.
 - **UI, Styling & Settings (`extension/ui/` — 4 JS pages + stylesheet)**:
   - [`dock_style.js`](core/ui/dock_style.js), `stylesheet.css`
-  - `settings/`: [`color.js`](shell/ui/settings/color.js), [`gsettings.js`](shell/ui/settings/gsettings.js), [`prefs_pages.js`](shell/ui/settings/prefs_pages.js)
+  - `settings/`: [`color.js`](shell/ui/settings/color.js), [`gsettings.js`](shell/ui/settings/gsettings.js), [`prefs_pages.js`](shell/ui/settings/prefs_pages.js), [`behavior_page.js`](shell/ui/settings/behavior_page.js), [`appearance_page.js`](shell/ui/settings/appearance_page.js)
+    - [`prefs_pages.js`](shell/ui/settings/prefs_pages.js): shared Libadwaita row builders, the Clicks & Scroll page, the About & Support page, and the border color presets.
+    - [`behavior_page.js`](shell/ui/settings/behavior_page.js): Dock & Behavior page (auto-hide, intellihide dodge mode, edge pressure, multi-monitor).
+    - [`appearance_page.js`](shell/ui/settings/appearance_page.js): Icons & Appearance page (launcher icons, dock pill styling, border color presets).

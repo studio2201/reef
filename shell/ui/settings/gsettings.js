@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Typed wrapper (ExtensionSettings) around Reef and GNOME desktop GSettings schemas.
+// Typed wrapper (ExtensionSettings) around Reef and GNOME desktop GSettings schemas and change watchers.
 
 import Gio from 'gi://Gio';
 import { format_rgba, parse_rgba } from './color.js';
@@ -11,6 +11,14 @@ function settings_new_schema(schema) {
     const source = Gio.SettingsSchemaSource.get_default();
     if (!source) return null;
     return source.lookup(schema, true) ? new Gio.Settings({ schema_id: schema }) : null;
+}
+
+export function watch_setting_keys(ext_settings, signals, sync_fn, keys) {
+    for (const key of keys) {
+        if (ext_settings.settings_schema?.has_key(key)) {
+            signals.push([ext_settings, ext_settings.connect(`changed::${key}`, sync_fn)]);
+        }
+    }
 }
 
 export const DOCK_POSITIONS = Object.freeze(['BOTTOM']);

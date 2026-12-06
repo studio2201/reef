@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Libadwaita Preferences Clicks & Scroll and About & Support pages plus border color presets.
+// Libadwaita Preferences Clicks & Scroll and About & Support pages, shared row builders, and border presets.
 
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
@@ -75,12 +75,7 @@ function add_link_row(group, title, subtitle, button_label, url, fallback_url = 
     group.add(row);
 }
 
-export function build_clicks_page(ext_settings, settings, signals) {
-    const page = new Adw.PreferencesPage({
-        title: 'Clicks & Scroll',
-        icon_name: 'input-mouse-symbolic',
-    });
-
+function build_click_action_group(settings) {
     const action_group = new Adw.PreferencesGroup({
         title: 'Icon Click &amp; Scroll Actions',
         description: 'Configure how left-click, middle-click, and mouse wheel scroll behave on dock icons',
@@ -131,23 +126,19 @@ export function build_clicks_page(ext_settings, settings, signals) {
         (idx) => { if (idx >= 0 && idx < SCROLL_ACTIONS.length) settings.set_scroll_action(SCROLL_ACTIONS[idx]); },
     );
     action_group.add(scroll_row);
-    page.add(action_group);
+    return { group: action_group, click_combo, mid_combo, scroll_combo };
+}
 
-    const sync_actions = () => {
-        const c_idx = Math.max(0, CLICK_ACTIONS.indexOf(settings.click_action()));
-        if (click_combo.get_active() !== c_idx) click_combo.set_active(c_idx);
-        const m_idx = Math.max(0, MIDDLE_CLICK_ACTIONS.indexOf(settings.middle_click_action()));
-        if (mid_combo.get_active() !== m_idx) mid_combo.set_active(m_idx);
-        const s_idx = Math.max(0, SCROLL_ACTIONS.indexOf(settings.scroll_action()));
-        if (scroll_combo.get_active() !== s_idx) scroll_combo.set_active(s_idx);
-    };
+function sync_action_combos(settings, click_combo, mid_combo, scroll_combo) {
+    const c_idx = Math.max(0, CLICK_ACTIONS.indexOf(settings.click_action()));
+    if (click_combo.get_active() !== c_idx) click_combo.set_active(c_idx);
+    const m_idx = Math.max(0, MIDDLE_CLICK_ACTIONS.indexOf(settings.middle_click_action()));
+    if (mid_combo.get_active() !== m_idx) mid_combo.set_active(m_idx);
+    const s_idx = Math.max(0, SCROLL_ACTIONS.indexOf(settings.scroll_action()));
+    if (scroll_combo.get_active() !== s_idx) scroll_combo.set_active(s_idx);
+}
 
-    for (const key of ['click-action', 'middle-click-action', 'scroll-action']) {
-        if (ext_settings.settings_schema?.has_key(key)) {
-            signals.push([ext_settings, ext_settings.connect(`changed::${key}`, sync_actions)]);
-        }
-    }
-
+function build_interaction_guide_group() {
     const guide_group = new Adw.PreferencesGroup({
         title: 'Quick Interaction Reference',
         description: 'Everyday mouse and edge gestures built into Reef',
@@ -162,16 +153,30 @@ export function build_clicks_page(ext_settings, settings, signals) {
         row.add_suffix(badge);
         guide_group.add(row);
     }
-    page.add(guide_group);
+    return guide_group;
+}
+
+export function build_clicks_page(ext_settings, settings, signals) {
+    const page = new Adw.PreferencesPage({
+        title: 'Clicks & Scroll',
+        icon_name: 'input-mouse-symbolic',
+    });
+
+    const { group: action_group, click_combo, mid_combo, scroll_combo } = build_click_action_group(settings);
+    page.add(action_group);
+
+    const sync_actions = () => sync_action_combos(settings, click_combo, mid_combo, scroll_combo);
+    for (const key of ['click-action', 'middle-click-action', 'scroll-action']) {
+        if (ext_settings.settings_schema?.has_key(key)) {
+            signals.push([ext_settings, ext_settings.connect(`changed::${key}`, sync_actions)]);
+        }
+    }
+
+    page.add(build_interaction_guide_group());
     return page;
 }
 
-export function build_about_page(version_name = 'v1.6.1') {
-    const page = new Adw.PreferencesPage({
-        title: 'About & Support',
-        icon_name: 'help-about-symbolic',
-    });
-
+function build_about_header_group(version_name) {
     const header_group = new Adw.PreferencesGroup({
         title: 'Reef — Wayland-Native Intelligent Dock for GNOME 45–50',
         description: 'Fast screen-edge dock with pressure barriers, Kelp-friendly window-dodge intellihide, ' +
@@ -196,8 +201,10 @@ export function build_about_page(version_name = 'v1.6.1') {
         label: 'GPL-3.0-or-later', valign: Gtk.Align.CENTER, css_classes: ['monospace'],
     }));
     header_group.add(lic_row);
-    page.add(header_group);
+    return header_group;
+}
 
+function build_support_group() {
     const support_group = new Adw.PreferencesGroup({
         title: 'Support &amp; Community',
         description: 'If Reef improves your daily workflow alongside Kelp, starring the repository or sponsoring ' +
@@ -234,6 +241,16 @@ export function build_about_page(version_name = 'v1.6.1') {
         'https://github.com/studio2201/reef/issues',
     );
 
-    page.add(support_group);
+    return support_group;
+}
+
+export function build_about_page(version_name = 'v1.6.1') {
+    const page = new Adw.PreferencesPage({
+        title: 'About & Support',
+        icon_name: 'help-about-symbolic',
+    });
+
+    page.add(build_about_header_group(version_name));
+    page.add(build_support_group());
     return page;
 }
