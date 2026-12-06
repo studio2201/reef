@@ -9,7 +9,7 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Star on GitHub](https://img.shields.io/github/stars/studio2201/reef?style=social)](https://github.com/studio2201/reef)
 
-**Reef** (`reef@studio2201.github.io`) is a fast, Wayland-native intelligent dock extension for **GNOME Shell 45–50**. It turns GNOME's Overview Dash into a responsive screen-edge dock with **Wayland pressure barriers**, **Kelp-friendly window-dodge intellihide**, **mouse-wheel window & workspace cycling**, **floating pill or full-edge panel styling**, and a **4-tab Libadwaita Settings & About dialog**.
+**Reef** (`reef@studio2201.github.io`) is a fast, Wayland-native intelligent dock extension for **GNOME Shell 51**. It turns GNOME's Overview Dash into a responsive screen-edge dock with **Wayland pressure barriers**, **Kelp-friendly window-dodge intellihide**, **mouse-wheel window & workspace cycling**, **floating pill or full-edge panel styling**, and a **4-tab Libadwaita Settings & About dialog**.
 
 Derived from [Dash to Dock](https://github.com/ubuntu/dash-to-dock) (`micheleg/dash-to-dock` / `ubuntu/dash-to-dock`) — stripped of ~85% of legacy Ubuntu Unity and GNOME 3 bloat, and engineered under the same strict [`AGENTS.md`](AGENTS.md) Page Rule and EGO standards as [**Kelp**](https://github.com/studio2201/kelp). Official project artwork is archived in [`brand/`](brand/) (`icon-512.png`, `icon-256.png`, `icon-160.png`, `favicon-64.png`).
 
@@ -59,7 +59,7 @@ gnome-extensions prefs reef@studio2201.github.io
 
 ## Multi-Distro & `systemd` Integration
 
-Reef works out of the box across **GNOME Shell 45, 46, 47, 48, 49, and 50** on **Fedora, Debian, Ubuntu, Arch Linux, openSUSE, and NixOS**:
+Reef works out of the box across **GNOME Shell 51** on **Fedora, Debian, Ubuntu, Arch Linux, openSUSE, and NixOS**:
 
 - **Zero-Polling & Idle-Coalesced Compositor Path**: Uses event-driven single-shot dwell timers (`[reef] autohide-delay`), idle-coalesced window tracking (`[reef] intellihide-coalesce`), and shared-interior-edge `Meta.Barrier` suppression for multi-monitor Wayland setups.
 - **`systemd-logind` Lock & Suspend Lifecycle**: Cleanly tears down all `Meta.Barrier` / `PressureBarrier` instances, workspace struts, chrome actors, and named `GLib` timers on screen lock (`unlock-dialog`) or suspend, and restores GNOME's native Overview Dash on disable.
