@@ -166,7 +166,7 @@ export function build_clicks_page(ext_settings, settings, signals) {
     return page;
 }
 
-export function build_about_page(version_name = 'v1.4.0') {
+export function build_about_page(version_name = 'v1.6.0') {
     const page = new Adw.PreferencesPage({
         title: 'About & Support',
         icon_name: 'help-about-symbolic',
