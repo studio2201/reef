@@ -244,7 +244,7 @@ function build_support_group() {
     return support_group;
 }
 
-export function build_about_page(version_name = 'v1.7.1') {
+export function build_about_page(version_name = 'v1.7.2') {
     const page = new Adw.PreferencesPage({
         title: 'About & Support',
         icon_name: 'help-about-symbolic',
