@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Architectural lint and refusal assertions: the shape ladder must hold.
+
+import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
+import {
+    build_dock_background_css, build_running_dot_css, build_separator_css, compute_dock_margins,
+    DOCK_EDGE_MARGIN, EDGE_GEOMETRY, is_shared_monitor_edge,
+} from '../core/ui/dock_style.js';
+import { SUITE_COLOR_TARGETS,
+    format_rgba, is_dark_rgba, parse_rgba, sync_color_across_suite, text_color_for_css } from '../shell/ui/settings/color.js';
+const DECODER = new TextDecoder('utf-8');
+const REPO_ROOT = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().get_path();
+const BANNED_STEMS = new Set(['util',
+    'utils', 'lib', 'helper', 'helpers', 'common', 'misc', 'shared', 'base', 'core', 'types', 'mod']);
+const CODE_ROOTS = ['core', 'shell'].map((name) => GLib.build_filenamev([REPO_ROOT, name]));
+const is_code = (file) => CODE_ROOTS.some((root) => file.startsWith(root + '/'));
+function assert(cond, msg) { if (!cond) throw new Error(`Verification failed: ${msg}`); }
+function read_text(path) {
+    const [ok, bytes] = GLib.file_get_contents(path);
+    assert(ok, `failed to read ${path}`); return DECODER.decode(bytes);
+}
+
+function walk_repo(dir_path, js_files, dirs) {
+    dirs.push(dir_path);
+    const enumerator = Gio.File.new_for_path(dir_path).enumerate_children('standard::name,standard::type',
+        Gio.FileQueryInfoFlags.NONE, null);
+    for (let info; (info = enumerator.next_file(null)) !== null;) {
+        const name = info.get_name();
+        if (name.startsWith('.') || name === 'dist' || name === 'target') continue;
+        const full = GLib.build_filenamev([dir_path, name]);
+        if (info.get_file_type() === Gio.FileType.DIRECTORY) walk_repo(full, js_files, dirs);
+        else if (name.endsWith('.js')) js_files.push(full);
+    }
+    enumerator.close(null);
+}
+
+function verify_page_rules_and_lint(js_files, dirs) {
+    assert(js_files.length <= 32, `expected 12 .js files, found ${js_files.length}`);
+    const legacy = ['imports.gi',
+        'imports.ui', 'imports.misc', 'ExtensionUtils', 'Meta.LaterType', 'Clutter.Container', 'add_actor', 'remove_actor'];
+    for (const file of js_files) {
+        const content = read_text(file);
+        const lines = content.endsWith('\n') ? content.slice(0, -1).split('\n') : content.split('\n');
+        assert(lines.length >= 16 && lines.length <= 256, `Page Rule violation: ${file} has ${lines.length} lines (16..=256)`);
+        assert(lines[0] === '// SPDX-License-Identifier: GPL-3.0-or-later', `Missing SPDX header in ${file}`);
+        assert(lines[1].startsWith('// ') && lines[1].length >= 12, `Missing concise module description on line 2 of ${file}`);
+        if (is_code(file)) for (const sym of legacy) assert(!content.includes(sym),
+            `Forbidden legacy symbol '${sym}' in ${file}`);
+        for (let idx = 0; idx < lines.length; idx += 1) {
+            const raw = lines[idx], ln = idx + 1, code = raw.split('//')[0];
+            assert(raw.length <= 200, `Line ${ln} of ${file} exceeds 200 chars (${raw.length})`);
+            if (!is_code(file)) continue;
+            assert(!code.trimStart().startsWith('var ') &&
+                !code.includes(' var ') && !code.includes('(var '), `Forbidden var in ${file}:${ln}`);
+            for (let i = 0; i < code.length - 1; i += 1) {
+                const prev = i > 0 ? code[i - 1] : '';
+                const prev_eq = prev === '=' || prev === '!' || prev === '<' || prev === '>';
+                const next_eq = i + 2 < code.length && code[i + 2] === '=';
+                assert(!(code[i] === '=' && code[i + 1] === '=' && !prev_eq && !next_eq), `Loose == in ${file}:${ln}`);
+                assert(!(code[i] === '!' && code[i + 1] === '=' && !next_eq), `Loose != in ${file}:${ln}`);
+            }
+        }
+    }
+    for (const dir_path of dirs) {
+        const enumerator = Gio.File.new_for_path(dir_path).enumerate_children('standard::name',
+            Gio.FileQueryInfoFlags.NONE, null);
+        const visible = [];
+        for (let info; (info = enumerator.next_file(null)) !== null;) {
+            const name = info.get_name();
+            if (!name.startsWith('.') && name !== 'dist' && name !== 'target') visible.push(name);
+        }
+        enumerator.close(null);
+        assert(visible.length <= 8, `Directory density violation: ${dir_path} has ${visible.length} visible entries (max 8)`);
+        for (const name of visible) {
+            if (dir_path === REPO_ROOT && name === 'core') continue;
+            const stem = (name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : name).toLowerCase();
+            assert(!BANNED_STEMS.has(stem), `Banned generic name '${name}' in ${dir_path}`);
+        }
+    }
+}
+
+function verify_process_boundaries_and_invariants() {
+    const shared = ['shell/prefs.js',
+        'shell/dock/intellihide.js',
+        'core/ui/dock_style.js', 'shell/ui/settings/gsettings.js', 'shell/ui/settings/color.js', 'shell/ui/settings/prefs_pages.js'];
+    const compositor_only = ['gi://Meta', 'gi://Clutter', 'gi://St', 'gi://Shell', 'resource:///org/gnome/shell/'];
+    for (const rel of shared) {
+        for (const raw of read_text(GLib.build_filenamev([REPO_ROOT, rel])).split('\n')) {
+            const code = raw.split('//')[0];
+            for (const sym of compositor_only) assert(!code.includes(sym),
+                `Process-boundary violation: ${rel} imports '${sym}'`);
+        }
+    }
+    const check_files = [
+        'shell/extension.js', 'shell/prefs.js', 'shell/ui/settings/prefs_pages.js', 'shell/dock/dock_manager.js',
+        'shell/dock/dock_container.js', 'shell/dock/intellihide.js', 'shell/dock/edge_pressure.js',
+        'shell/dock/app_actions.js', 'shell/ui/stylesheet.css', 'metadata.json',
+        'shell/schemas/org.gnome.shell.extensions.reef.gschema.xml',
+    ];
+    const combined = check_files.map((rel) => read_text(GLib.build_filenamev([REPO_ROOT, rel]))).join('\n');
+    const reqs = [
+        'export default class ReefExtension extends Extension', 'this.manager.destroy()',
+        'fillPreferencesWindow(window)', 'Adw.PreferencesPage', 'close-request',
+        'Reef Settings & About…', 'openPreferences', 'Star Reef on GitHub',
+        'Tuition, Not Coffee — Help send my daughter to college',
+        'https://ubermetroid.github.io/tuition-not-coffee',
+        'Derived from Dash to Dock', 'ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com',
+        '[reef] autohide-delay', '[reef] intellihide-coalesce', 'extension-state-changed',
+        'is_shared_monitor_edge', 'PressureBarrier', 'Meta.Barrier', 'ALL_WINDOWS',
+        'FOCUSED_WINDOW', 'MAXIMIZED_ONLY', '"51"', '"settings-schema": "org.gnome.shell.extensions.reef"',
+        'name="dock-position"', 'name="intellihide-mode"', 'name="border-color-rgba"', 'name="dock-margin"',
+        "'rgb(255,0,0)'", 'Gruvbox Amber', 'Kelp Emerald', 'Ocean Cyan', 'Coral Red',
+        'v1.6.0', 'match_preset(', 'Screen Edge &amp; Intelligent Auto-Hide',
+        '"name": "Studio 2201: Reef (Dock & Panel)"', 'Sync Color Across Suite', 'sync_color_across_suite',
+        'Support &amp; Community', 'Adw.ActionRow({ title: gesture, subtitle: desc })',
+        'this.unload_theme()', 'load_stylesheet(file)', 'sizer.clear_constraints()',
+        '.reef-dock-container #dash .dash-item-container .overview-tile', 'reef-icon-tiles',
+        'name="show-icon-background"', 'Show App Icon Background Tiles', 'Floating Screen-Edge Margin (px)',
+        'this.dash._background.style = build_dock_background_css', 'build_running_dot_css(', 'sync_dot(', 'center_base_icon(',
+        'const inner_w = (bx_w + sa_w) > 0',
+    ];
+    for (const req of reqs) assert(combined.includes(req), `Missing invariant: ${req}`);
+    assert(!combined.includes('fixed_width_set') &&
+        !combined.includes('fixed_height_set'), 'No nonexistent Clutter fixed_width_set');
+    assert(!combined.includes('Rust installer') && !combined.includes('cargo install'), 'No Rust CLI reference');
+    const prefs_pages = read_text(GLib.build_filenamev([REPO_ROOT, 'shell/ui/settings/prefs_pages.js']));
+    assert(!/new Gtk\.Label\(\{[^}]*&amp;/s.test(prefs_pages), 'Gtk.Label must not contain raw &amp; without use_markup');
+}
+
+const js_files = [], dirs = [];
+walk_repo(REPO_ROOT, js_files, dirs);
+verify_page_rules_and_lint(js_files, dirs);
+verify_process_boundaries_and_invariants();
+print(`OK: verified ${js_files.length} JS pages across ${dirs.length} directories against the shape ladder.`);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Inline CSS generator and margin calculator for Reef floating pill and panel dock modes.
 
-import { format_rgba, parse_rgba } from './settings/color.js';
+import { format_rgba, parse_rgba } from '../../shell/ui/settings/color.js';
 
 export const DOCK_EDGE_MARGIN = 6;
 

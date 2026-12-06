@@ -7,7 +7,7 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import { build_running_dot_css } from '../ui/dock_style.js';
+import { build_running_dot_css } from '../../core/ui/dock_style.js';
 import { MAX_TRACKED_WINDOWS } from './intellihide.js';
 
 const POPUP_SIDE = St.Side.BOTTOM;

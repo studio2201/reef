@@ -7,7 +7,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import { PressureBarrier } from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { EDGE_GEOMETRY, is_shared_monitor_edge } from '../ui/dock_style.js';
+import { EDGE_GEOMETRY, is_shared_monitor_edge } from '../../core/ui/dock_style.js';
 
 export { is_shared_monitor_edge };
 

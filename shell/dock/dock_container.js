@@ -8,7 +8,7 @@ import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as Dash from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as OverviewControls from 'resource:///org/gnome/shell/ui/overviewControls.js';
-import { build_dock_background_css, build_separator_css, compute_dock_margins, EDGE_GEOMETRY } from '../ui/dock_style.js';
+import { build_dock_background_css, build_separator_css, compute_dock_margins, EDGE_GEOMETRY } from '../../core/ui/dock_style.js';
 import { AppActionsController, get_app_windows } from './app_actions.js';
 import { EdgePressureController } from './edge_pressure.js';
 import { IntellihideTracker } from './intellihide.js';
