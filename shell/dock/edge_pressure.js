@@ -9,13 +9,11 @@ import { PressureBarrier } from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { EDGE_GEOMETRY, is_shared_monitor_edge } from '../../core/ui/dock_style.js';
 
-export { is_shared_monitor_edge };
-
 const PRESSURE_TIMEOUT_MS = 1000;
 const AUTOHIDE_DELAY_MS = 220;
 const EDGE_STRIP_THICKNESS = 2;
 
-export function compute_barrier_coords(monitor) {
+function compute_barrier_coords(monitor) {
     const x1 = monitor.x, x2 = monitor.x + monitor.width, y2 = monitor.y + monitor.height;
     return {
         x1: x1 + 16, y1: y2, x2: x2 - 16, y2,
