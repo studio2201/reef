@@ -42,14 +42,14 @@ Reef (`reef@studio2201.github.io`) is built on four uncompromising engineering p
 
 ### GNOME Shell Extension (`extension/` — 11 JS pages across 2 domain trees)
 - **Root Entrypoints**:
-  - [`extension/extension.js`](extension/extension.js): `ReefExtension extends Extension` EGO lifecycle entrypoint.
-  - [`extension/prefs.js`](extension/prefs.js): `ReefPreferences extends ExtensionPreferences` 4-tab GTK4 / Libadwaita preferences UI.
+  - [`extension/extension.js`](shell/extension.js): `ReefExtension extends Extension` EGO lifecycle entrypoint.
+  - [`extension/prefs.js`](shell/prefs.js): `ReefPreferences extends ExtensionPreferences` 4-tab GTK4 / Libadwaita preferences UI.
 - **Dock Engine (`extension/dock/` — 5 pages)**:
-  - [`dock_manager.js`](extension/dock/dock_manager.js): Multi-monitor dock lifecycle coordinator, overview dash restoration, and Ubuntu Dock / Dash to Dock safe coexistence.
-  - [`dock_container.js`](extension/dock/dock_container.js): Screen-edge dock chrome actor (`St.BoxLayout` + native `Dash.Dash`), workspace strut management, and slide animations.
-  - [`intellihide.js`](extension/dock/intellihide.js): Pure window-dodge overlap evaluator (`ALL_WINDOWS`, `FOCUSED_WINDOW`, `MAXIMIZED_ONLY`) and active-workspace geometry tracker.
-  - [`edge_pressure.js`](extension/dock/edge_pressure.js): Wayland `Meta.Barrier` + `LayoutManager.PressureBarrier` edge reveal and named auto-hide dwell timer.
-  - [`app_actions.js`](extension/dock/app_actions.js): Left-click focus/cycle/minimize, middle-click launch/minimize/quit, scroll-wheel window/workspace cycling, and quick context menu.
+  - [`dock_manager.js`](shell/dock/dock_manager.js): Multi-monitor dock lifecycle coordinator, overview dash restoration, and Ubuntu Dock / Dash to Dock safe coexistence.
+  - [`dock_container.js`](shell/dock/dock_container.js): Screen-edge dock chrome actor (`St.BoxLayout` + native `Dash.Dash`), workspace strut management, and slide animations.
+  - [`intellihide.js`](shell/dock/intellihide.js): Pure window-dodge overlap evaluator (`ALL_WINDOWS`, `FOCUSED_WINDOW`, `MAXIMIZED_ONLY`) and active-workspace geometry tracker.
+  - [`edge_pressure.js`](shell/dock/edge_pressure.js): Wayland `Meta.Barrier` + `LayoutManager.PressureBarrier` edge reveal and named auto-hide dwell timer.
+  - [`app_actions.js`](shell/dock/app_actions.js): Left-click focus/cycle/minimize, middle-click launch/minimize/quit, scroll-wheel window/workspace cycling, and quick context menu.
 - **UI, Styling & Settings (`extension/ui/` — 4 JS pages + stylesheet)**:
-  - [`dock_style.js`](extension/ui/dock_style.js), `stylesheet.css`
-  - `settings/`: [`color.js`](extension/ui/settings/color.js), [`gsettings.js`](extension/ui/settings/gsettings.js), [`prefs_pages.js`](extension/ui/settings/prefs_pages.js)
+  - [`dock_style.js`](core/ui/dock_style.js), `stylesheet.css`
+  - `settings/`: [`color.js`](shell/ui/settings/color.js), [`gsettings.js`](shell/ui/settings/gsettings.js), [`prefs_pages.js`](shell/ui/settings/prefs_pages.js)
